@@ -2,7 +2,7 @@
 
 Groupe : Groupe 05 · Date des mesures : 21/10/2026 · Oussama : Data Owner et Rédacteur. Les décisions métier restent à arbitrer et à consigner par le Data Owner avant validation de la porte. Étiquette prévue : `seance-2`.
 
-Un constat = un chiffre mesuré (règle, couche) + la preuve qui le reproduit + ce que cela change. Voir `README.md`.
+Un constat = un chiffre mesuré (règle, couche) + la preuve qui le reproduit + ce que cela change. Voir `GUIDE_DEMARRAGE.md`.
 
 ## 1. Règles en tests (US-10)
 

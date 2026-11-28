@@ -2,7 +2,7 @@
 
 Groupe : Groupe 05 · Mesures : 21/10/2026 · Oussama : Data Owner et Rédacteur. Les décisions de statut et la définition métier CD-001 doivent être arbitrées et consignées par le Data Owner avant validation. Tag prévu : `seance-3`.
 
-Un constat = un chiffre mesuré (règle, couche) + la preuve qui le reproduit + ce que cela change. Voir `README.md`.
+Un constat = un chiffre mesuré (règle, couche) + la preuve qui le reproduit + ce que cela change. Voir `GUIDE_DEMARRAGE.md`.
 
 ## 1. Checks et configuration (US-12)
 

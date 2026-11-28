@@ -1,4 +1,4 @@
-# TD Gouvernance, profilage et qualité des données : dépôt de groupe
+# Guide de démarrage — TD Gouvernance, profilage et qualité des données
 
 Ce dépôt est le vôtre pour tout le TD (5 séances). Il contient la pile Docker, vos fichiers de travail et les **livrables à remplir à chaque séance**. L'enseignant a un accès en lecture : il lit votre avancement ici, entre les séances.
 
