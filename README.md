@@ -24,9 +24,21 @@ docker exec dq_jupyter soda scan -d crm -c soda/configuration.yml soda/checks/co
 docker exec dq_jupyter soda scan -d crm -c soda/configuration.yml soda/checks/sinistre_checks.yml
 docker exec dq_jupyter python pipelines/evaluate_pairs_s4.py
 docker exec dq_jupyter python pipelines/transform_s4.py --batch-id L-2026-10-14
+docker exec dq_jupyter python pipelines/transform_s4_transactions.py --batch-id L-2026-10-14
+docker exec dq_jupyter python -m unittest discover -s pipelines/tests -v
 docker exec dq_jupyter python pipelines/export_history_s5.py --batch-id L-2026-10-14 --output-dir reports
 docker exec dq_jupyter python pipelines/certify_s5.py --batch-id L-2026-10-14
 ```
+
+Sur un volume MariaDB déjà initialisé avant l'ajout des couches transactionnelles, appliquez une fois la migration avant les deux transformations S4 :
+
+```powershell
+cmd /c "docker exec -i dq_mariadb mariadb -uroot -proot < initdb\03_s4_transaction_layers.sql"
+```
+
+Le pipeline conserve les sources Bronze sans les corriger. Les contrats et sinistres valides alimentent Silver/Gold; les autres sont inscrits dans `dq.quarantaine` avec l'identifiant Bronze et un motif par anomalie. La transformation client doit être rejouée avant la transformation transactionnelle afin que les références Gold des clients soient disponibles. La fusion métier Meunier se limite aux identifiants CRM `A-17929` et CIF `K385175`, après concordance des champs contrôlés; aucun autre rapprochement de personne morale n'est ajouté par cette décision.
+
+Le contrôle RQ-023 vérifie le lignage des lignes Silver client/contrat/sinistre et Gold client/contrat/sinistre jusqu'à Bronze, y compris le passage Gold → Silver via les références source du client. Il historise séparément chaque table contrôlée dans `dq.dq_history`; ses résultats doivent être lus après exécution.
 
 Un code retour non nul peut être le résultat attendu : GE/Soda signalent les anomalies des données sources et le certificat produit `NO_GO` tant que des règles bloquantes ne sont pas mesurées et conformes dans leur couche attendue. Les exports de lignes S2 et les rapports générés sous `reports/` restent locaux et sont ignorés par Git. La publication CRM est volontairement refusée tant que RQ-025 et les tables cibles ne sont pas implémentées.
 
@@ -36,7 +48,7 @@ Le support court est dans [livrables/Soutenance_Groupe05_AssurConnect.pptx](./li
 
 Pour la démonstration de deux minutes, démarrez la pile avec `docker compose up -d`, ouvrez JupyterLab sur `http://localhost:8888/lab?token=assurconnect`, puis exécutez [notebooks/Untitled.ipynb](./notebooks/Untitled.ipynb). Le notebook relit le certificat et sa couverture en lecture seule. Il ne faut pas relancer `pipelines/certify_s5.py` pendant la démonstration : ce script émet et enregistre un nouveau certificat.
 
-La recommandation actuelle est NO-GO. Le groupe déclare la décision signée par Oussama, Data Owner; joindre la date et la preuve de signature au dossier remis. Les rôles S5 sont confirmés, mais le détail des contributions et des stories reste à partager dans `livrables/00_equipe.md`.
+La recommandation actuelle est NO-GO. Aucune signature du Data Owner n'est jointe et le certificat historique a un champ `signataire` à `NULL`; ajouter la preuve réelle avant de présenter le dossier comme signé. Les rôles S5 sont confirmés, mais le détail des contributions et des stories reste à partager dans `livrables/00_equipe.md`.
 
 ## Ce que vous rendez, séance par séance
 

@@ -38,7 +38,7 @@ Aucune clé étrangère n'est déclarée dans la base : chaque relation est à v
 
 ## 2 bis. Mesure des contrats candidats à la quarantaine
 
-Recomptage en lecture seule des contrats CRM, en appliquant les cinq contrôles ci-dessous. Ces volumes sont des **candidats à la mise en attente**, pas une quarantaine réellement exécutée : le pipeline contrat n'est pas implémenté et aucun rejet de contrat n'a été enregistré dans `dq.rejets`.
+Recomptage en lecture seule des contrats CRM, en appliquant les cinq contrôles ci-dessous. Ces volumes sont les anomalies de la source avant transformation. Le pipeline S4 de mise en attente avec motifs est maintenant codé dans `pipelines/transform_s4_transactions.py`, mais n'a pas encore été exécuté sur la base de démonstration; aucune quarantaine post-traitement n'est revendiquée ici.
 
 | Règle | Motif | Contrats concernés |
 |---|---|---:|
@@ -51,7 +51,7 @@ Recomptage en lecture seule des contrats CRM, en appliquant les cinq contrôles 
 
 Les cinq comptages donnent 2 900 occurrences de règles. Huit contrats cumulent deux motifs : quatre « assuré orphelin + durée invalide », deux « période invalide + assuré orphelin », un « durée invalide + type inconnu » et un « assuré orphelin + type inconnu ». Il reste 97 108 contrats sans l'un de ces cinq motifs; cela ne vaut pas certification, les autres règles restant à mesurer.
 
-**Impact sinistres à prendre en compte :** 1 092 sinistres sont rattachés à un contrat ayant au moins un de ces motifs; 14 de ces sinistres sont également hors période de garantie. Au total, 1 200 sinistres sont hors garantie (RQ-017). Ces chiffres mesurent un impact potentiel; ils ne justifient pas de supprimer les contrats ou sinistres. Il faut conserver les lignes, tracer le motif et arbitrer le traitement métier avant toute mise en quarantaine.
+**Impact sinistres à prendre en compte :** 1 092 sinistres sont rattachés à un contrat ayant au moins un de ces motifs; 14 de ces sinistres sont également hors période de garantie. Au total, 1 200 sinistres sont hors garantie (RQ-017). Le pipeline conserve les sources en Bronze, met en attente les lignes non certifiables avec un motif et ne corrige ni ne supprime les données.
 
 Requête de contrôle en lecture seule, exécutable dans MariaDB sur la base chargée. La colonne `contrats_distincts_avec_motif` déduplique les motifs par contrat; les trois dernières colonnes mesurent l'impact sur les sinistres.
 

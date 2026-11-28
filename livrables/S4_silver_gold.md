@@ -1,6 +1,6 @@
 # S4 · PySpark : construire Silver puis Gold
 
-Groupe : Groupe 05 · Mesures : 21/10/2026 · Oussama : Data Owner et Rédacteur. Les statuts CIF, règles de survie et fusions floues attendent toujours l'arbitrage du Data Owner. Tag prévu : `seance-4`.
+Groupe : Groupe 05 · Lot : `L-2026-10-14` · Oussama : Data Owner. Les règles de survie restent à arbitrer; le seul rapprochement de personne morale approuvé est le couple Meunier documenté ci-dessous. La nouvelle transformation contrat/sinistre est implémentée, mais pas encore exécutée sur la base de démonstration.
 
 ## 1. Silver et quarantaine (US-21, US-22)
 
@@ -19,10 +19,10 @@ Invariant :
 |---|---:|---:|---:|---:|
 | Clients CRM | 100 000 | 100 000 | 0 | 0 |
 | Clients CIF | 40 000 | 40 000 | 0 | 0 |
-| Contrats | 100 000 | non implémenté | non implémenté | non mesuré |
-| Sinistres | 100 000 | non implémenté | non implémenté | non mesuré |
+| Contrats | 100 000 | Transformation ajoutée; mesure post-traitement à exécuter | Quarantaine `dq.quarantaine` ajoutée; comptage après exécution à confirmer | Non vérifié après exécution |
+| Sinistres | 100 000 | Transformation ajoutée; mesure post-traitement à exécuter | Quarantaine `dq.quarantaine` ajoutée; comptage après exécution à confirmer | Non vérifié après exécution |
 
-Le script ne remplit pas encore `dq.rejets`; les anomalies de client sont conservées avec `statut_qualite='A_SURVEILLER'`. Les contrats et sinistres ne sont pas transformés en Silver par ce pipeline.
+Les anomalies clients restent conservées en Silver avec `statut_qualite='A_SURVEILLER'`. Pour les contrats et sinistres, `pipelines/transform_s4_transactions.py` conserve les lignes Bronze, ne charge dans Silver/Gold que les lignes certifiables et inscrit les autres dans `dq.quarantaine`, avec identifiants Bronze et motifs séparés. Il ne corrige pas les données sources. L'exécution et les comptages Silver/Gold doivent encore être reproduits sur MariaDB avant de présenter des résultats post-traitement.
 
 Idempotence vérifiée par deux exécutions successives : 140 000 lignes Silver, 126 033 lignes Gold, 140 000 références xref, 13 967 paires CRM-CIF fusionnées à chaque exécution.
 
@@ -58,30 +58,30 @@ La porte S complète n'est pas franchie : les attentes bloquantes doivent être 
 
 Le CSV des labels ne contient que 50 cas CRM-CIF; ces taux ne garantissent pas la performance sur toute la population.
 
-### Trace Meunier : deux sources, deux Gold (cas candidat non fusionné)
+### Trace Meunier : rapprochement approuvé, exécution à vérifier
 
-Le couple ci-dessous a été retrouvé dans les données réelles chargées. Le nom, l'adresse, le CP, la ville, le téléphone et l'email concordent; la raison sociale diffère seulement par l'accentuation et la ponctuation. Les identifiants restent toutefois séparés dans Gold :
+Le Data Owner a explicitement approuvé le rapprochement de ce couple le 28/11/2026. Le nom, l'adresse, le CP, la ville, le téléphone et l'email concordent; la raison sociale diffère par les accents, la casse et la ponctuation. La transformation est limitée à ces deux identifiants exacts et vérifie à chaque exécution l'égalité des attributs attendus. Si l'un des champs diverge ou un ID devient ambigu, elle échoue sans fusion.
 
-| Système | Identifiant source | Raison sociale | Bronze | Silver | Gold actuel |
+| Système | Identifiant source | Raison sociale | Bronze | Silver | Gold avant réexécution |
 |---|---|---|---:|---:|---|
 | CRM | `A-17929` | Société Meunier SARL | `110723` | `708723` | `CLI-047477` |
 | CIF | `K385175` | SOCIETE MEUNIER S.A.R.L. | `54773` | `812773` | `CLI-022264` |
 
-Attributs concordants observés : `91 rue Jules Ferry`, `59000`, Lille, `0922010418`, `contact@societemeuniersarl559.fr`. La trace est donc `CRM A-17929 → Bronze 110723 → Silver 708723 → Gold CLI-047477` et `CIF K385175 → Bronze 54773 → Silver 812773 → Gold CLI-022264`. **Ce n'est pas encore un golden record unifié** : le pipeline actuel exige notamment prénom et date de naissance non vides et ne couvre pas le rapprochement des personnes morales; il ne fusionne donc pas ces deux lignes.
+Attributs concordants observés : `91 rue Jules Ferry`, `59000`, Lille, `0922010418`, `contact@societemeuniersarl559.fr`. Avant la réexécution, la trace est `CRM A-17929 → Bronze 110723 → Silver 708723 → Gold CLI-047477` et `CIF K385175 → Bronze 54773 → Silver 812773 → Gold CLI-022264`. La nouvelle règle de rapprochement ajoute cette paire au groupe Gold unique, mais le pipeline n'a pas encore été exécuté dans cet environnement; le nouvel identifiant Gold et la trace après fusion doivent être relevés dans le résultat réel, pas déduits ici.
 
-**Golden record candidat à arbitrer (non écrit dans Gold) :**
+**Définition Gold approuvée pour cette paire, à vérifier après exécution :**
 
 | Attribut candidat | Valeur proposée | Provenance et justification | Réserve |
 |---|---|---|---|
-| Identifiants source | CRM `A-17929` + CIF `K385175` | Les deux lignes ont les mêmes adresse, CP, ville, téléphone et email. | Candidat de rapprochement, pas de fusion enregistrée. |
+| Identifiants source | CRM `A-17929` + CIF `K385175` | Les deux lignes ont les mêmes adresse, CP, ville, téléphone et email. | Fusion autorisée uniquement pour cette paire exacte; pas de généralisation aux homonymes. |
 | Raison sociale affichée | `Société Meunier SARL` | Valeur CRM; CIF fournit `SOCIETE MEUNIER S.A.R.L.`, compatible après normalisation de casse, accent et ponctuation. | La règle de survie CRM-prioritaire est provisoire. |
 | Adresse | `91 rue Jules Ferry` | Même valeur CRM et CIF. | À confirmer par le Data Steward. |
 | Code postal / ville | `59000` / `Lille` | CRM `59000`/`Lille`; CIF `59000`/`LILLE`. | Casse normalisable sans perte. |
 | Téléphone / email | `0922010418` / `contact@societemeuniersarl559.fr` | Valeurs identiques dans les deux sources. | Données de contact concordantes, mais non substitut à une preuve d'identité légale. |
-| Identifiant Gold cible | À attribuer par le pipeline après arbitrage | Les Gold actuels sont `CLI-047477` et `CLI-022264`. | Ne pas inventer un `cli_id` ni écraser les deux entrées avant validation. |
+| Identifiant Gold cible | À relever après réexécution de `transform_s4.py` | Les Gold avant réexécution sont `CLI-047477` et `CLI-022264`. | Ne pas annoncer le nouvel identifiant tant que la commande n'a pas été exécutée. |
 | Identifiant légal (SIREN) | Non disponible dans les champs examinés | Aucun identifiant légal ne permet ici d'établir seul l'identité juridique. | À obtenir/vérifier avant approbation définitive. |
 
-Le couple est un candidat solide à revue, pas une fusion métier approuvée. Avant de créer une ligne Gold unique, faire valider l'identité par le Data Owner (idéalement avec un identifiant légal tel que SIREN), approuver la règle de normalisation/survie et tracer l'arbitrage dans le journal des décisions. Il existe plusieurs raisons sociales contenant « Meunier »; ne pas généraliser cette fusion aux homonymes. Le couple ci-dessus est un exemple documenté, sans prétendre qu'il s'agit nécessairement de l'entité précise visée par le professeur.
+Décision Data Owner enregistrée dans `livrables/JOURNAL_DECISIONS.md` : fusion de ces deux IDs sur concordance stricte des champs ci-dessus; le SIREN n'est pas présent dans les sources examinées. Cette décision documente l'hypothèse métier approuvée par le Data Owner, mais ne constitue pas une vérification d'identité légale externe. Il existe plusieurs raisons sociales contenant « Meunier »; aucun autre homonyme ne doit être fusionné automatiquement.
 
 Règle technique provisoire de survie : CRM prioritaire, sinon CIF, puis première valeur non nulle pour identité, adresse, téléphone et email. Ce n'est pas une décision validée. Les statuts CIF et les valeurs métier conflictuelles doivent être arbitrés par le Data Owner avant diffusion.
 
@@ -89,22 +89,22 @@ Règle technique provisoire de survie : CRM prioritaire, sinon CIF, puis premiè
 
 | Table Gold | Lignes | Écart/rejet | État |
 |---|---:|---:|---|
-| `gold.client_unique` | 126 033 | 0 rejet au chargement | Construit; 13 967 rapprochements exacts CRM-CIF. |
+| `gold.client_unique` | 126 033 avant nouveau rapprochement | 0 rejet au chargement | Le lot antérieur contient 13 967 fusions exactes; l'effet de la paire Meunier approuvée reste à mesurer après réexécution. |
 | `gold.xref_identifiants` | 140 000 | 0 orphelin | Chaque xref référence un client Gold. |
-| `contrat_certifie` | non créée | non mesuré | À implémenter. |
-| `sinistre_certifie` | non créée | non mesuré | À implémenter. |
+| `gold.contrat_certifie` | Table créée par `initdb/03_s4_transaction_layers.sql` | Non mesuré après exécution | À alimenter et contrôler avec `transform_s4_transactions.py`. |
+| `gold.sinistre_certifie` | Table créée par `initdb/03_s4_transaction_layers.sql` | Non mesuré après exécution | À alimenter et contrôler avec `transform_s4_transactions.py`. |
 
 Le nombre `ACTIF` Gold est 55 602, comme le calcul CD-001 du lot (contrat en cours et cotisation à jour dans les trois derniers mois, à la référence 14/10/2026). La vue SQL `v_client_actif` n'est pas créée. Les CIF sans type de personne sont provisoirement classés `INACTIF`; cette convention doit être validée par le Data Owner, donc le statut Gold ne doit pas encore être publié.
 
-Les clients ne sont pas rejetés; ils sont conservés et parfois marqués à surveiller. L'impact sur les contrats orphelins n'est pas calculé puisque les tables Gold contrat/sinistre n'existent pas.
+Les clients ne sont pas rejetés; ils sont conservés et parfois marqués à surveiller. Les tables Silver/Gold contrat-sinistre sont maintenant définies et leur transformation est codée; l'impact des contrats mis en quarantaine sur les sinistres dépendants reste à mesurer après exécution sur MariaDB.
 
 ## 5. Traçabilité (US-28)
 
 | Donnée attendue | État de la preuve |
 |---|---|
-| Société Meunier | Couple CRM `A-17929` / CIF `K385175` retrouvé et tracé jusqu'à deux Gold distincts; identité légale à valider avant toute fusion. |
+| Société Meunier | Rapprochement exact CRM `A-17929` / CIF `K385175` approuvé et codé; l'exécution doit confirmer le nouvel ID Gold et la trace unifiée. |
 | Code postal à zéro initial | Aucun `00000` dans CRM mesuré; cas précis et identifiants de ligne à retrouver dans les sources avant revendication. |
-| Adresse de sinistre | Bronze existe, mais transformation Silver/BAN et Gold sinistre non implémentées. |
+| Adresse de sinistre | Bronze existe et le chargement transactionnel Silver/Gold est codé; le rapprochement BAN (RQ-014) n'est pas implémenté et les résultats restent à mesurer. |
 
 Pour les clients, la chaîne technique disponible est `gold.xref_identifiants` → `silver.client` → `bronze.crm_client` ou `bronze.cif_clients`; elle conserve `silver_row_id`, `bronze_row_id` et le lot en Silver. Les trois exemples demandés ne sont donc pas tous prouvés à ce stade.
 
@@ -112,10 +112,11 @@ Pour les clients, la chaîne technique disponible est `gold.xref_identifiants` �
 
 - [x] Conservation des clients CRM/CIF : Silver + rejets = Bronze.
 - [x] Deux exécutions reproduisent les mêmes volumes clients Silver/Gold/xref.
-- [x] Trace Meunier CRM/CIF documentée jusqu'aux deux identifiants Gold actuellement distincts; le golden record unifié reste à arbitrer.
+- [x] Règle de fusion ciblée Meunier implémentée après approbation Data Owner; vérifier le résultat et le nouvel `cli_id` après exécution.
 - [ ] Porte S complète : tests manquants sur les règles bloquantes et tables contrat/sinistre.
-- [ ] Tables certifiées et vue unique `v_client_actif`.
-- [ ] Trois exemples de lineage validés, dont contrat et sinistre; la trace Meunier seule ne satisfait pas ce critère.
+- [ ] Exécuter les transformations après migration; vérifier les comptages, les motifs de quarantaine et la conservation Bronze = Silver accepté + attente.
+- [ ] Vue unique `v_client_actif` et contrôles Silver/Gold complets.
+- [ ] Trois exemples de lineage validés, dont code postal à zéro initial et sinistre.
 
 ## 7. Difficultés et reprise
 

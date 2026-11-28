@@ -8,6 +8,8 @@ from datetime import datetime
 import pandas as pd
 from sqlalchemy import create_engine, text
 
+from transaction_quality import approved_meunier_pair_matches
+
 DEFAULT_BATCH = "L-2026-10-14"
 DEFAULT_URL = "mysql+pymysql://root:root@mariadb:3306/crm"
 
@@ -136,7 +138,16 @@ def main():
 
     silver_frame = pd.DataFrame(silver_records)
     with engine.begin() as connection:
-        connection.execute(text("USE gold"))
+        connection.execute(text("DELETE FROM gold.sinistre_certifie WHERE _batch_id=:batch"),
+                           {"batch": args.batch_id})
+        connection.execute(text("DELETE FROM gold.contrat_certifie WHERE _batch_id=:batch"),
+                           {"batch": args.batch_id})
+        connection.execute(text("DELETE FROM silver.sinistre WHERE _batch_id=:batch"),
+                           {"batch": args.batch_id})
+        connection.execute(text("DELETE FROM silver.contrat WHERE _batch_id=:batch"),
+                           {"batch": args.batch_id})
+        connection.execute(text("DELETE FROM dq.quarantaine WHERE batch_id=:batch"),
+                           {"batch": args.batch_id})
         connection.execute(text("""
             DELETE x FROM gold.xref_identifiants x
             JOIN gold.client_unique g ON g.cli_id=x.cli_id
@@ -165,6 +176,31 @@ def main():
         cif_unique.reset_index(names="cif_index"),
         on=key_columns, how="inner", validate="one_to_one", suffixes=("_crm", "_cif"))
     matched_pairs = list(zip(matches.crm_index.astype(int), matches.cif_index.astype(int)))
+    approved_ids = {"crm": "A-17929", "cif": "K385175"}
+    approved_indices = {}
+    for system, source_id in approved_ids.items():
+        candidates = silver.index[
+            silver.source_systeme.eq(system) & silver.source_id.eq(source_id)
+        ].tolist()
+        if candidates:
+            if len(candidates) != 1:
+                raise RuntimeError(f"Rapprochement approuvé ambigu pour {system}:{source_id}")
+            approved_indices[system] = candidates[0]
+    if approved_indices:
+        if set(approved_indices) != {"crm", "cif"}:
+            raise RuntimeError("Les deux identifiants du rapprochement Meunier doivent être présents ensemble.")
+        crm_index = approved_indices["crm"]
+        cif_index = approved_indices["cif"]
+        crm_record = silver.loc[crm_index].to_dict()
+        cif_record = silver.loc[cif_index].to_dict()
+        if not approved_meunier_pair_matches(crm_record, cif_record):
+            raise RuntimeError(
+                "Le rapprochement Meunier approuvé ne satisfait plus les concordances métier "
+                "attendues; aucune fusion n'a été effectuée."
+            )
+        if any(crm_index in pair or cif_index in pair for pair in matched_pairs):
+            raise RuntimeError("Un identifiant Meunier est déjà apparié à une autre source.")
+        matched_pairs.append((crm_index, cif_index))
     pair_group = {}
     for group_number, (crm_index, cif_index) in enumerate(matched_pairs):
         pair_group[crm_index] = group_number

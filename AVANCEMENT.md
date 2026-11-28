@@ -23,13 +23,13 @@ Mettez à jour ce tableau à chaque fin de séance (et dès qu'une story change 
 | S3 | US-18 | Statuts de personne | Fait | Soda `client_checks.yml`; `pipelines/profile_s3.py` | 479 prospects avec contrat, 955 souscripteurs sans contrat; correction non décidée. |
 | S3 | US-19 | Période de garantie | Fait | Soda `sinistre_checks.yml`; `pipelines/profile_s3.py` | 1 200 hors période; porte source en échec, pas de correction automatique. |
 | S3 | US-14 | Définition unique du client actif | En cours | RQ-018 dans `contrat_checks.yml`; `pipelines/profile_s3.py` | 55 602 par direction et écart 0; approbation Data Owner à obtenir. |
-| S4 | US-21 | Silver : standardiser | En cours | `pipelines/transform_s4.py` | 140 000 clients traités; contrat/sinistre non transformés. |
-| S4 | US-22 | Quarantaine | En cours | `silver.client.statut_qualite` dans `transform_s4.py` | 41 510 clients `A_SURVEILLER`; `dq.rejets` et règles de rejet non implémentés. |
+| S4 | US-21 | Silver : standardiser | En cours | `pipelines/transform_s4.py`; `pipelines/transform_s4_transactions.py` | Clients traités auparavant; transformations contrats/sinistres codées, migration et exécution de bout en bout à vérifier sur MariaDB. |
+| S4 | US-22 | Quarantaine | En cours | `dq.quarantaine`; `pipelines/transform_s4_transactions.py` | Quarantaine transactionnelle par motif et conservation Bronze codées; comptages après exécution non confirmés. Clients restent `A_SURVEILLER`. |
 | S4 | US-23 | Porte S : re-mesurer sur silver | À faire | `livrables/S4_silver_gold.md` | Expectations Silver complètes manquantes; Data Owner ne peut pas encore approuver la porte. |
 | S4 | US-24 | Dédoublonnage | En cours | `pipelines/evaluate_pairs_s4.py`; `pipelines/transform_s4.py` | Seuil 0,85 évalué; fusion production limitée à 13 967 clés exactes CRM-CIF non ambiguës. |
-| S4 | US-25 | Golden record | En cours | `gold.client_unique`; `catalogue/gold_client_unique.md` | 126 033 clients; survie CRM prioritaire provisoire, validation Data Owner requise. |
+| S4 | US-25 | Golden record | En cours | `gold.client_unique`; `catalogue/gold_client_unique.md`; décision 9 du journal | Fusion ciblée Meunier approuvée et codée; exécuter le pipeline et relever le nouveau cli_id; autres règles de survie restent à arbitrer. |
 | S4 | US-27 | Gold et client actif unique | En cours | `gold.client_unique` | 55 602 actifs; vue `v_client_actif` et contrats/sinistres certifiés manquants. |
-| S4 | US-28 | Traçabilité de trois données | En cours | `gold.xref_identifiants`; `livrables/S4_silver_gold.md` | Cas Meunier CRM/CIF tracé jusqu'à deux Gold distincts; cas CP initial et lineage sinistre non vérifiés/de bout en bout non implémenté. |
+| S4 | US-28 | Traçabilité de trois données | En cours | `gold.xref_identifiants`; `livrables/S4_silver_gold.md` | IDs Meunier et lineage transactionnel codés; résultat après fusion, cas CP initial et trois traces après exécution restent à vérifier. |
 | S5 | US-29 | Historique des mesures | En cours | `pipelines/export_history_s5.py` | Export exécuté; seules couches BRONZE et CRM sont mesurées. |
 | S5 | US-30 | Courbes d'évolution | En cours | `reports/s5_history.png` | Courbe partielle; Silver/Gold absents, donc aucune tendance inter-couche revendiquée. |
 | S5 | US-31 | Certificat de qualité | En cours | `pipelines/certify_s5.py`; certificat `CERT-L20261014-132851` | NO_GO réel : 2/19 bloquantes mesurées et conformes, sans signataire. |

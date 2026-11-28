@@ -26,11 +26,12 @@ Statut : fiche de travail, données non certifiées et non publiables.
 | CRM | `A-17929` | `110723` | `708723` | `CLI-047477` |
 | CIF | `K385175` | `54773` | `812773` | `CLI-022264` |
 
-Les raisons sociales, adresses et coordonnées concordent selon le profil mesuré et documenté dans [`../livrables/S4_silver_gold.md`](../livrables/S4_silver_gold.md). Le rapprochement exact de production ne fusionne pas ces deux lignes; elles restent deux clients Gold. Ne pas les présenter comme un golden record unique avant validation métier de l'entité légale et de la règle de survie.
+Le Data Owner a approuvé le 28/11/2026 la fusion strictement limitée à ces deux identifiants, si les attributs concordants restent identiques; la décision est consignée dans [`../livrables/JOURNAL_DECISIONS.md`](../livrables/JOURNAL_DECISIONS.md). `pipelines/transform_s4.py` vérifie les IDs et les attributs avant d'ajouter la paire au rapprochement Gold. Le script doit être rejoué pour matérialiser le golden record et relever son nouvel `cli_id`; aucun SIREN n'est fourni par les sources.
 
 ## Limites connues
 
 - La fusion automatique est limitée aux clés exactes non ambiguës; le score fuzzy évalué sur 200 paires n'est pas appliqué à la production.
+- Une exception de rapprochement métier est codée pour CRM `A-17929` / CIF `K385175`; aucune autre personne morale n'est fusionnée sur le seul nom.
 - Le mapping des clients CIF sans type de personne est provisoire; le statut `INACTIF` attribué par le pipeline n'est pas validé.
-- `contrat_certifie`, `sinistre_certifie`, la vue `v_client_actif` et la publication CRM ne sont pas encore implémentés.
+- Les tables `gold.contrat_certifie` et `gold.sinistre_certifie` sont créées; leur chargement doit être exécuté et vérifié avec `pipelines/transform_s4_transactions.py`. La vue `v_client_actif` et la publication CRM ne sont pas implémentées.
 - Empreinte SHA-256 du Gold à calculer par `pipelines/certify_s5.py` lors de l'émission du certificat.
